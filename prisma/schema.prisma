@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  hashedPassword String?  // for credentials provider
+  sessions      Session[]
+  accounts      Account[]
+
+  decks         Deck[]     // <--- back relation for Deck.user
+  reviews       Review[]   // <--- back relation for Review.user
+  uploads       Upload[]   // <--- back relation for Upload.user
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id])
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+
+model Deck {
+  id String @id @default(uuid())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  title String
+  description String?
+  isPublic Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  flashcards Flashcard[]
+  sharedLink SharedDeckLink?
+}
+
+model Flashcard {
+  id String @id @default(uuid())
+  deck Deck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  deckId String
+  question String
+  answer String
+  createdAt DateTime @default(now())
+
+  reviews Review[]
+}
+
+model Review {
+  id            String    @id @default(uuid())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  flashcard     Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  flashcardId   String
+  lastReviewed  DateTime?
+  nextReviewDue DateTime?
+  intervalDays  Int       @default(1)
+  easeFactor    Float     @default(2.5)
+  repetitions   Int       @default(0)
+}
+
+
+model Upload {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  filename  String
+  fileUrl   String
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+model SharedDeckLink {
+  id String @id @default(uuid())
+  deck Deck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  deckId String @unique
+  slug String @unique
+  createdAt DateTime @default(now())
+}
