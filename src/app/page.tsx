@@ -1,53 +1,57 @@
 'use client'
 
-import { useState } from 'react'
+import { useSession, signIn, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
-export default function GenerateFlashcards() {
-  const [notes, setNotes] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [flashcards, setFlashcards] = useState<{ question: string; answer: string }[]>([])
+export default function HomePage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
 
-  const handleGenerate = async () => {
-    setLoading(true)
-    const res = await fetch('/api/generate-flashcards', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ notes })
-    })
+  if (status === "loading") return <p className="p-4">Loading...</p>;
 
-    const data = await res.json()
-    setFlashcards(data.flashcards)
-    setLoading(false)
-  }
   return (
-    <main className="max-w-3xl mx-auto p-6">
-      <h1 className='text-2xl font-semibold mb-4'>AI Flashcard Generator</h1>
-      <textarea
-        className='w-full h-48 p-4 border rounded mb-4'
-        placeholder='Paste your notes here...'
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-      />
-      <button
-        onClick={handleGenerate}
-        className='bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700'
-        disabled={loading}
-      >
-        {loading ? 'Generating...' : 'Generate Flashcards'}
-      </button>
-
-      {flashcards.length > 0 && (
-        <div className='mt-6 space-y-4'>
-          <h2 className='text-xl font-medium'>Generate Flashcards:</h2>
-          {flashcards.map((card, index) => (
-            <div key={index} className='border p-4 rounded shadow'>
-              <p><strong>Q:</strong> {card.question}</p>
-              <p><strong>A:</strong> {card.answer}</p>
+    <div className="min-h-screen flex flex-col items-center justify-center">
+      <div className="p-8 rounded-xl shadow-lg w-full max-w-lg text-center bg-black">
+        {!session ? (
+          <>
+            <h1 className="text-2xl font-bold mb-4">Welcome to Study App</h1>
+            <p className="mb-6">Please log in to access your Dashboard.</p>
+            <div className="flex gap-4 justify-center">
+              <button
+                onClick={() => signIn()}
+                className="px-6 py-2 bg-blue-600 rounded hover:bg-blue-700"
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => router.push("/signup")}
+                className="px-6 py-2 bg-purple-600 rounded hover:bg-purple-700"
+              >
+                Sign Up
+              </button>
             </div>
-          ))}
-        </div>
-      )}
-    </main>
-  )
+          </>
+        ) : (
+          <>
+            <h1 className="text-2xl font-bold mb-4">Welcome back!</h1>
+            <p className="mb-6">Logged in as {session.user?.email}</p>
+            <div className="flex gap-4 justify-center">
+              <button
+                onClick={() => router.push("/flashcards")}
+                className="px-6 py-2 bg-green-600 rounded hover:bg-green-700"
+              >
+                Flashcards
+              </button>
+              <button
+                onClick={() => signOut()}
+                className="px-6 py-2 bg-red-600 rounded hover:bg-red-700"
+              >
+                Sign Out
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
-
