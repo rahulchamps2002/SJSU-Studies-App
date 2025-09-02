@@ -42,6 +42,14 @@ export default function HomePage() {
               >
                 Flashcards
               </button>
+              
+              <button
+                onClick={() => router.push("/decks")}
+                className="px-6 py-2 bg-indigo-600 rounded hover:bg-indigo-700"
+              >
+                Decks
+              </button>
+
               <button
                 onClick={() => signOut()}
                 className="px-6 py-2 bg-red-600 rounded hover:bg-red-700"

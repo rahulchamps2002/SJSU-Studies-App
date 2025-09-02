@@ -3,24 +3,59 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
-export async function POST(req: Request) {
+export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.email)
+    if (!session?.user?.email) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-
-    const { title, description, flashcards } = await req.json();
-    if (!title || !flashcards?.length)
-      return NextResponse.json(
-        { error: "Missing deck title or flashcards" },
-        { status: 400 }
-      );
+    }
 
     const user = await prisma.user.findUnique({
       where: { email: session.user.email },
+      select: { id: true },
     });
-    if (!user)
+    if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+    const decks = await prisma.deck.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        isPublic: true,
+        createdAt: true,
+        _count: { select: { flashcards: true } },
+        sharedLink: { select: { slug: true } },
+      },
+    });
+
+    return NextResponse.json({ decks });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json({ error: "Failed to list decks" }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    const { title, description, flashcards } = await req.json();
+    if (!title || !flashcards?.length) {
+      return NextResponse.json({ error: "Missing deck title or flashcards" }, { status: 400 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+    if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
 
     const deck = await prisma.deck.create({
       data: {
